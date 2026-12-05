@@ -3,7 +3,7 @@ name: Source Release
 on:
   push:
     branches:
-      - 'trunk'
+      - '**'          # any branch
     tags:
       - 'v*'
   workflow_dispatch:
