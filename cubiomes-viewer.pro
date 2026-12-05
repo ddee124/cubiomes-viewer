@@ -79,22 +79,20 @@ QMAKE_CXXFLAGS      = -I$$shell_path($$CU_VIEW_INC) $$QMAKE_CXXFLAGS
 INCLUDEPATH         += $$PWD/cubiomes
 cu_view_inc.target  = $$CU_VIEW_INC/cubiomes/.stamp
 cu_view_inc.depends = $$PWD/cubiomes/finders.h $$PWD/src/terrainnoise.h
-win32 {
-    # Single cmd.exe line: mingw32-make may execute rules via sh/bash on the
-    # GitHub runners, where a cmd-only multi-line 'if' is a syntax error
-    # ("unexpected end of file from `if'"). Build the whole command as ONE
-    # quoted cmd.exe /C invocation so the shell used by make does not matter.
-    # Note: qmake strips plain "..." around a variable value, hence \"...\".
-    CU_INC_DIR   = $$shell_path($$CU_VIEW_INC/cubiomes)
-    CU_VIEW_CMD  = if not exist \"$$CU_INC_DIR\" mkdir \"$$CU_INC_DIR\" & copy /Y \"$$shell_path($$PWD/cubiomes/finders.h)\" \"$$CU_INC_DIR\\finders.h\" & copy /Y \"$$shell_path($$PWD/src/terrainnoise.h)\" \"$$CU_INC_DIR\\terrainnoise.h\" & type nul > \"$$CU_INC_DIR\\.stamp\"
-    cu_view_inc.commands = cmd.exe /C \"$$CU_VIEW_CMD\"
-} else {
-    cu_view_inc.commands = \
-        mkdir -p $$shell_path($$CU_VIEW_INC/cubiomes) $$escape_expand(\\n\\t) \
-        cp -f $$shell_path($$PWD/cubiomes/finders.h) $$shell_path($$CU_VIEW_INC/cubiomes/finders.h) $$escape_expand(\\n\\t) \
-        cp -f $$shell_path($$PWD/src/terrainnoise.h) $$shell_path($$CU_VIEW_INC/cubiomes/terrainnoise.h) $$escape_expand(\\n\\t) \
-        touch $$shell_path($$CU_VIEW_INC/cubiomes/.stamp)
-}
+# No platform split: the Windows CI runner executes make rules through
+# sh/bash too (see the earlier "unexpected end of file from `if'" failure),
+# and POSIX tools work there as well. Inline the paths instead of leaving a
+# trailing backslash continuation before the next variable assignment, which
+# some make implementations fold into one line.
+CU_VIEW_INC_DIR     = $$shell_path($$CU_VIEW_INC/cubiomes)
+CU_VIEW_FINDERS_OUT = $$shell_path($$CU_VIEW_INC/cubiomes/finders.h)
+CU_VIEW_TERRAIN_OUT = $$shell_path($$CU_VIEW_INC/cubiomes/terrainnoise.h)
+CU_VIEW_STAMP       = $$shell_path($$CU_VIEW_INC/cubiomes/.stamp)
+cu_view_inc.commands = \
+    mkdir -p $$CU_VIEW_INC_DIR && \
+    cp -f $$shell_path($$PWD/cubiomes/finders.h) $$CU_VIEW_FINDERS_OUT && \
+    cp -f $$shell_path($$PWD/src/terrainnoise.h) $$CU_VIEW_TERRAIN_OUT && \
+    touch $$CU_VIEW_STAMP
 QMAKE_EXTRA_TARGETS += cu_view_inc
 PRE_TARGETDEPS      += $$CU_VIEW_INC/cubiomes/.stamp
 QMAKE_CLEAN         += $$CU_VIEW_INC/cubiomes/finders.h $$CU_VIEW_INC/cubiomes/terrainnoise.h $$CU_VIEW_INC/cubiomes/.stamp
