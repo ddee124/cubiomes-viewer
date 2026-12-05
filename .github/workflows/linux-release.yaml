@@ -3,7 +3,7 @@ name: Linux Release
 on:
   push:
     branches:
-      - 'trunk'
+      - '**'          # any branch
     tags:
       - 'v*'
   pull_request:
